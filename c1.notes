@@ -1,0 +1,160 @@
+htdocs folder under xampp.
+
+to set up vertual host:
+    - i.e project in different directory and not htdocs
+    - /etc/httpd.conf  -> uncomment 
+                        # Virtual hosts
+                        Include etc/extra/httpd-vhosts.conf
+    - add virtual host under etc/extra/httpd-vhosts.conf
+
+<VirtualHost *:80>
+    ServerName phpmvc.localhost #suffix with .localhost helps browsers to reach this automatically without any addn conf on server
+    ServerAlias phpmvc.localhost
+    DocumentRoot "/Users/tulasi/Desktop/PHP"
+    #configure permissions
+    <Directory "/Users/tulasi/Desktop/PHP">
+        #allows browsers to view the site
+        Require all granted
+        #enable file acces
+        AllowOverride All
+    </Directory>
+</VirtualHost>
+
+if not 80:
+then in browser hostname:port
+
+MYSQL:
+    - macOS uses mariaDB
+    (compatible with mysql)
+    MariaDB [(none)]> CREATE DATABASE product_db;
+    Query OK, 1 row affected (0.020 sec)
+
+    MariaDB [(none)]> use product_db
+    Database changed
+    MariaDB [product_db]> create table product(
+        -> id int not null auto_increment,
+        -> name varchar(128) not null,
+        -> description text null default null,
+        -> primary key (id)
+        -> );
+    Query OK, 0 rows affected (0.031 sec)
+
+    MariaDB [product_db]> create user product_db_user@localhost identified by 'secret';
+    Query OK, 0 rows affected (0.014 sec)
+
+    MariaDB [product_db]> grant all privileges on product_db.* to product_db_user@localhost;
+    Query OK, 0 rows affected (0.006 sec)
+
+    MariaDB [product_db]> insert into product (name,description) values
+        -> ('Product one','This is a product one').
+        -> 
+        -> \c
+
+    MariaDB [product_db]> insert into product (name,description) values ('Product one','This is a product one'),
+        -> ('Second Product','second prod here'),('Product #3',''),('4th one','Some <b>HTML</b> in the description');
+    Query OK, 4 rows affected (0.009 sec)
+    Records: 4  Duplicates: 0  Warnings: 0
+
+MVC:
+    src contains controlers and models
+    views contain view files
+    controller - handles req and resp
+    view - html templates
+    model - db data tasks
+
+Front Controller pattern:
+    - every single request goes thorugh one file
+    - uses url to decide what controller and actionn run
+    - in our project index.php is the front controller 
+
+Pretty URL:
+    URL = file (http://phpmvc.localhost/index.php)
+    - pretty url will not contain the file format (http://phpmvc.localhost/index)
+    - we do this in webserver and not php
+    - In Apache to enable URL rewriting we need to make sure the rewrite module is installed and enabled.
+    - check modules/mod_rewrite.so in httpd.conf
+    - add rewrite rule under Directory of your virtualhost *(hhtpd-vhosts.conf) or use .htaccess file
+    - .htacess is best for max compatibility
+        AllowOverride All in Directory required for .htaccess
+        //whatever the requested URL is request index.php instead
+        //all URLs call index.php
+        RewriteRule ^ index.php
+
+Path:
+    echo ($_SERVER) To check what all it contains
+    $path = $_SERVER["REQUEST_URI"] //http://phpmvc.localhost/index/show) -> path will be /index/show
+
+query string:
+    after ? in URL
+    parse_url($_SERVER["REQUEST_URI"],PHP_URL_PATH);-> to remove query from Path
+
+Routes,Routing and Router:
+    what if 
+        - URL is not in this format /controller/action?query
+        - what if we want to pass other variables like productID 
+    Fixed structure might not work
+    - We need list of paths that correspond to a specific controller and action
+    - When request comes in we check this list to get the controller and action, Router does this
+    create router.php under src and add routes to it.
+
+Advanced Routing:
+    - using regex
+    - preg_match(regex,string,array) //array contains the matched string
+    simple character matching:
+    regex: /abc/ -> matches the string containg substring "abc"
+    the start and end of the string:
+        /^abc/ -> substring shd be start of the string "adcjgj"-> match , "cvfabc"-> not match
+        /abc$/ -> string shd end with "abc"
+        /^abc$/ -> match whole string , string shd match "abc"
+    Charcter sets:
+        [] -> can match any one of the characters inside the brackets
+        /a[123]b/ -> a1b, a2b , a3b
+        character ranges:
+            [0-7] -> match any single charcter btwn 0 tio 7
+            [d-z], [a-z0-9 ] //single char , number or space
+        negated character sets:
+            [^123] -> not contain 123 , "a4b match", "a3b not match"
+    Repetition:
+        * -> zero or more 
+        + -> one or more 
+        /a*bc/ -> aaabc, bc
+        /a+bc/ -> abc,aaabc, (bc-> no match) a shd occur 1 or more times
+        /[a-z]+/ -> shd match atleast one lowercase letter-> abc,asjdgf,uyjwhegf
+    Capture groups and subpatterns:
+        ()-> pattern between () is a sub pattern or capture group
+        /(abc)([def])/
+        It gets captured in "$matches" array in preg_match()
+    Named capture groups:
+        (?<name>[a-z]+) , (?P<name>[a-z]+), (?'name'[a-z]+)
+Route variable:
+    "/{controller}/{action}"
+    "/admin/{action}/{controller}"
+    "/{controller}/app/{action}"
+Wildcards:
+    "." -> will match any single character
+    /ab.de/ -> (abcde, ab2de, "ad de") match , (abccde, abde) //not match
+
+Class AutoLoading:
+- currently we are using "require" stmts
+- instead of that we can do it automatically "spl_autoload_register()"
+- when object is created , if class is not found then run autoloader , include file and again try creating object.
+- now since each file is in different folder so how do we write autoloader function to require each when pbject is created??
+- Solution is  to use namespaces
+./src:
+    controllers     models          router.php
+    ./src/controllers:
+        home.php        products.php
+    ./src/models:
+        product.php
+./views:
+    home_index.php          products_index.php      products_show.php
+
+
+Namespaces:
+- used to organise the code
+- no two classes can have the same name in a PHP script but you can have one if you use namespaces
+"namespace Core"; "namespace App\Models";
+using namespaced classes:
+$article = new Core\Article , $article = new App\Models\Article
+- all filesnames shd match the class names
+- all folders should match the namespaces
